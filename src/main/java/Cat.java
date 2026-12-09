@@ -3,21 +3,18 @@ import zero.Color;
 import zero.GameApp;
 
 /**
- * Represents the playable stray cat with an animated walk cycle.
+ * Represents the playable stray cat with an array-driven walk animation.
  */
 public class Cat {
     private double x;
     private double y;
-    private final double size = 32;
+    private final double size = 36;
     private final double speed = 200;
-    private final Image sprite;
+    private final Image[] frames;
 
-    // Array used to drive animation bobbing/color frames
-    private final double[] bobOffsets = new double[] { 0, -3, 0, -2 };
+    private final double[] bobOffsets = new double[] { 0, -2 };
     private final Color[] coatFrames = new Color[] {
         Color.rgb(255, 165, 79),
-        Color.rgb(238, 130, 50),
-        Color.rgb(210, 105, 30),
         Color.rgb(238, 130, 50)
     };
     private int frameIndex = 0;
@@ -28,12 +25,12 @@ public class Cat {
      *
      * @param startX initial horizontal position
      * @param startY initial vertical position
-     * @param sprite cat sprite image (optional; uses fallback shapes if null)
+     * @param frames array of walk-cycle sprite frames
      */
-    public Cat(double startX, double startY, Image sprite) {
+    public Cat(double startX, double startY, Image[] frames) {
         this.x = startX;
         this.y = startY;
-        this.sprite = sprite;
+        this.frames = frames;
     }
 
     /**
@@ -53,11 +50,12 @@ public class Cat {
         x = Math.max(0, Math.min(x, canvasWidth - size));
         y = Math.max(55, Math.min(y, canvasHeight - size));
 
+        int totalFrames = (frames != null && frames.length > 0) ? frames.length : coatFrames.length;
         if (horizontal != 0 || vertical != 0) {
             animTimer += seconds;
-            if (animTimer >= 0.10) {
+            if (animTimer >= 0.14) {
                 animTimer = 0;
-                frameIndex = (frameIndex + 1) % bobOffsets.length;
+                frameIndex = (frameIndex + 1) % totalFrames;
             }
         } else {
             frameIndex = 0;
@@ -78,16 +76,16 @@ public class Cat {
     }
 
     /**
-     * Draws the stray cat on the canvas using its current animation frame.
+     * Draws the stray cat on the canvas using its current array animation frame.
      *
      * @param app active GameApp canvas
      */
     public void draw(GameApp app) {
-        double drawY = y + bobOffsets[frameIndex];
-        if (sprite != null) {
-            app.image(sprite, x, drawY, size, size);
+        double drawY = y + bobOffsets[frameIndex % bobOffsets.length];
+        if (frames != null && frames.length > 0 && frames[frameIndex] != null) {
+            app.image(frames[frameIndex], x, drawY, size, size);
         } else {
-            app.fill(coatFrames[frameIndex]);
+            app.fill(coatFrames[frameIndex % coatFrames.length]);
             app.rect(x, drawY, size, size);
             app.rect(x + 2, drawY - 6, 8, 6);
             app.rect(x + size - 10, drawY - 6, 8, 6);

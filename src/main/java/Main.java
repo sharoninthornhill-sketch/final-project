@@ -1,4 +1,6 @@
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.WritableImage;
 import zero.Color;
 import zero.GameApp;
 import zero.Key;
@@ -18,7 +20,7 @@ public class Main extends GameApp {
 
     private int gameState = STATE_TITLE;
 
-    private Image catSprite;
+    private Image[] catFrames;
     private Image trashCanImage;
     private Image fishImage;
     private Image spoiledImage;
@@ -47,12 +49,23 @@ public class Main extends GameApp {
     }
 
     /**
-     * Safely attempts to load an image resource, returning null if the file is missing.
+     * Safely attempts to load an image resource and logs its dimensions or any loading error.
      */
     private Image tryLoadImage(String path) {
         try {
-            return loadImage(path);
+            Image img = loadImage(path);
+            if (img == null) {
+                System.out.println(path + " -> NULL");
+                return null;
+            }
+            System.out.println(path + " -> " + img.getWidth() + "x" + img.getHeight() + " error=" + img.isError());
+            if (img.isError()) {
+                System.out.println("  Exception: " + img.getException());
+                return null;
+            }
+            return img;
         } catch (Exception e) {
+            System.out.println(path + " -> EXCEPTION: " + e);
             return null;
         }
     }
@@ -69,16 +82,38 @@ public class Main extends GameApp {
     }
 
     /**
-     * Loads images, initializes UI controls, and displays the title screen.
+     * Slices a horizontal sprite strip into an array of individual frame images.
+     */
+    private Image[] sliceHorizontalStrip(Image strip, int frameCount) {
+        if (strip == null || frameCount <= 0 || strip.getWidth() < frameCount) {
+            return null;
+        }
+        int frameWidth = (int) (strip.getWidth() / frameCount);
+        int frameHeight = (int) strip.getHeight();
+        PixelReader reader = strip.getPixelReader();
+        if (reader == null) {
+            return new Image[] { strip };
+        }
+        Image[] frames = new Image[frameCount];
+        for (int i = 0; i < frameCount; i++) {
+            frames[i] = new WritableImage(reader, i * frameWidth, 0, frameWidth, frameHeight);
+        }
+        return frames;
+    }
+
+    /**
+     * Loads images directly from the resources folder and sets up the game UI.
      */
     @Override
     public void setup() {
-        catSprite = tryLoadImage("/media-demo/cat_strip2.png");
-        trashCanImage = tryLoadImage("/media-demo/trashcan.png");
-        fishImage = tryLoadImage("/media-demo/fish.png");
-        spoiledImage = tryLoadImage("/media-demo/spoiled_hazard.png");
+        Image rawCatStrip = tryLoadImage("/cat_strip2.png");
+        catFrames = sliceHorizontalStrip(rawCatStrip, 2);
 
-        eatSound = tryLoadSound("/media-demo/chime.wav");
+        trashCanImage = tryLoadImage("/trashcan.png");
+        fishImage = tryLoadImage("/fish.png");
+        spoiledImage = tryLoadImage("/spoiled_hazard.png");
+
+        eatSound = tryLoadSound("/chime.wav");
         if (eatSound != null) {
             eatSound.setVolume(1);
         }
@@ -103,7 +138,7 @@ public class Main extends GameApp {
      * Resets entities, score, and timer to start a fresh round.
      */
     public void startRound() {
-        cat = new Cat(60, 200, catSprite);
+        cat = new Cat(60, 200, catFrames);
 
         trashCans = new TrashCan[] {
             new TrashCan(160, 90, trashCanImage),
